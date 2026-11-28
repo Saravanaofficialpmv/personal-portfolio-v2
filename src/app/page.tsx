@@ -12,6 +12,9 @@ import InkaSlideshowModal from "@/components/InkaSlideshowModal";
 import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 import StickerPeel from "@/components/StickerPeel";
 import AboutPhotoFrames from "@/components/AboutPhotoFrames";
+import { allProjects, logoItems } from "@/data/projects";
+
+const JOURNEY_START_YEAR = 2024;
 
 interface ClientLogoItem {
   name: string;
@@ -271,8 +274,11 @@ export default function Home() {
         {/* Stats Counters */}
         <div className="flex items-center justify-around gap-4 md:gap-8">
           <div className="flex flex-col items-center text-center">
-            <span className="font-notch font-normal text-4xl md:text-5xl text-[#E8342A]">
-              03
+            <span
+              suppressHydrationWarning
+              className="font-notch font-normal text-4xl md:text-5xl text-[#E8342A]"
+            >
+              {String(Math.max(1, new Date().getFullYear() - JOURNEY_START_YEAR + 1)).padStart(2, "0")}
             </span>
             <span className="text-xs uppercase tracking-wider text-[#A3A3A3] pt-1 max-w-[100px] text-center">
               YEARS IN DESIGN
@@ -283,7 +289,7 @@ export default function Home() {
 
           <div className="flex flex-col items-center text-center">
             <span className="font-notch font-normal text-4xl md:text-5xl text-[#E8342A]">
-              15+
+              {`${allProjects.length + logoItems.length}+`}
             </span>
             <span className="text-xs uppercase tracking-wider text-[#A3A3A3] pt-1 max-w-[100px] text-center">
               PROJECTS DELIVERED

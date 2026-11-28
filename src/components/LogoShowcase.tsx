@@ -4,25 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Maximize2 } from "lucide-react";
-
-interface LogoItem {
-  id: number;
-  src: string;
-  title: string;
-  category?: string;
-  isDark?: boolean;
-  colSpan?: string;
-}
-
-const logoItems: LogoItem[] = [
-  { id: 9, src: "/logowork/9.svg", title: "Heydotin", isDark: true, category: "Digital Studio Emblem", colSpan: "col-span-2 md:col-span-2" },
-  { id: 10, src: "/logowork/inka.png", title: "Inka", category: "Fintech & Billing Mark" },
-  { id: 11, src: "/logowork/uni.jpg", title: "UniSphere", category: "Campus Intelligence Mark" },
-  { id: 12, src: "/logowork/dravonix.png", title: "Dravonix", category: "Brand Identity Mark" },
-  { id: 1, src: "/logowork/1.svg", title: "Sivamani Stores", category: "Retail Brand Mark" },
-  { id: 2, src: "/logowork/2.svg", title: "Orbit", category: "Monogram Mark" },
-  { id: 8, src: "/logowork/8.svg", title: "Brand Identity Mark 07", category: "Corporate Emblem" },
-];
+import { logoItems, type LogoItem } from "@/data/projects";
 
 interface LogoShowcaseProps {
   viewMode?: "grid" | "list";
