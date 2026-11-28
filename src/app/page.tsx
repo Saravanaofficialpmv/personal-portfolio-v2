@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import Marquee from "@/components/Marquee";
 import ProjectCard, { ProjectData } from "@/components/ProjectCard";
 import SSWholesaleSlideshowModal from "@/components/SSWholesaleSlideshowModal";
+import InkaSlideshowModal from "@/components/InkaSlideshowModal";
 import ScrollStack, { ScrollStackItem } from "@/components/ScrollStack";
 import StickerPeel from "@/components/StickerPeel";
 import AboutPhotoFrames from "@/components/AboutPhotoFrames";
@@ -105,8 +106,9 @@ const featuredProjects: ProjectData[] = [
     description:
       "Mobile billing & invoicing application designed for freelancers to track revenue, manage clients, generate instant invoices, and handle payments effortlessly.",
     imageUrl: "/inka.png",
-    linkText: "View Billing App",
-    linkUrl: "https://github.com/Saravanaofficialpmv",
+    linkText: "Explore Slideshow",
+    isSlideshowModal: true,
+    githubUrl: "https://github.com/Saravanaofficialpmv",
     gradientBg:
       "linear-gradient(173deg, rgb(255, 242, 238) 10%, rgb(255, 218, 210) 90%)",
     featured: true,
@@ -135,6 +137,7 @@ const featuredProjects: ProjectData[] = [
     imageUrl: "/unisphere.png",
     linkText: "Explore App",
     linkUrl: "https://unisphere.org.in",
+    playStoreUrl: "https://play.google.com/store/apps/details?id=unisphere.com&hl=en_IN",
     gradientBg:
       "linear-gradient(173deg, rgb(240, 235, 255) 10%, rgb(220, 210, 255) 90%)",
     featured: true,
@@ -143,13 +146,18 @@ const featuredProjects: ProjectData[] = [
 
 export default function Home() {
   const [isSlideshowOpen, setIsSlideshowOpen] = useState(false);
+  const [isInkaSlideshowOpen, setIsInkaSlideshowOpen] = useState(false);
 
   return (
     <div className="w-full flex flex-col items-center gap-20 md:gap-28 pt-28 sm:pt-32 md:pt-36 pb-16 px-4 md:px-8 hero-viewport-fit">
-      {/* Slideshow Modal */}
+      {/* Slideshow Modals */}
       <SSWholesaleSlideshowModal
         isOpen={isSlideshowOpen}
         onClose={() => setIsSlideshowOpen(false)}
+      />
+      <InkaSlideshowModal
+        isOpen={isInkaSlideshowOpen}
+        onClose={() => setIsInkaSlideshowOpen(false)}
       />
       {/* 1. Hero / Landing Section */}
       <section className="w-full max-w-[1168px] flex flex-col items-center gap-7 sm:gap-8 md:gap-9 hero-viewport-gap">
@@ -411,7 +419,13 @@ export default function Home() {
         >
           {featuredProjects.map((project, idx) => (
             <ScrollStackItem key={project.id}>
-              <ProjectCard project={project} index={idx} />
+              <ProjectCard
+                project={project}
+                index={idx}
+                onOpenSlideshow={(id) => {
+                  if (id === "inka") setIsInkaSlideshowOpen(true);
+                }}
+              />
             </ScrollStackItem>
           ))}
         </ScrollStack>

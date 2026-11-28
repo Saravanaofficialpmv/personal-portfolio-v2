@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import ProjectCard, { ProjectData } from "@/components/ProjectCard";
 import LogoShowcase from "@/components/LogoShowcase";
 import SSWholesaleSlideshowModal from "@/components/SSWholesaleSlideshowModal";
+import InkaSlideshowModal from "@/components/InkaSlideshowModal";
 
 const allProjects: ProjectData[] = [
   {
@@ -69,8 +70,9 @@ const allProjects: ProjectData[] = [
     description:
       "Freelance billing & revenue tracking application featuring real-time client management, instant invoice creation, and financial dashboard analytics.",
     imageUrl: "/inka.png",
-    linkText: "View Mobile App",
-    linkUrl: "https://github.com/Saravanaofficialpmv",
+    linkText: "Explore Slideshow",
+    isSlideshowModal: true,
+    githubUrl: "https://github.com/Saravanaofficialpmv",
     gradientBg:
       "linear-gradient(173deg, rgb(255, 242, 238) 10%, rgb(255, 218, 210) 90%)",
     featured: true,
@@ -128,6 +130,7 @@ const allProjects: ProjectData[] = [
     imageUrl: "/unisphere.png",
     linkText: "Explore App",
     linkUrl: "https://unisphere.org.in",
+    playStoreUrl: "https://play.google.com/store/apps/details?id=unisphere.com&hl=en_IN",
     gradientBg:
       "linear-gradient(173deg, rgb(240, 235, 255) 10%, rgb(220, 210, 255) 90%)",
     featured: true,
@@ -138,6 +141,7 @@ export default function WorksPage() {
   const [activeTab, setActiveTab] = useState<string>("All");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [isSSSlideshowOpen, setIsSSSlideshowOpen] = useState(false);
+  const [isInkaSlideshowOpen, setIsInkaSlideshowOpen] = useState(false);
 
   const filteredProjects =
     activeTab === "All"
@@ -146,10 +150,14 @@ export default function WorksPage() {
 
   return (
     <div className="w-full flex flex-col items-center gap-16 md:gap-24 pt-28 md:pt-36 pb-16 px-4 md:px-8">
-      {/* SS Wholesale Slideshow Modal */}
+      {/* Slideshow Modals */}
       <SSWholesaleSlideshowModal
         isOpen={isSSSlideshowOpen}
         onClose={() => setIsSSSlideshowOpen(false)}
+      />
+      <InkaSlideshowModal
+        isOpen={isInkaSlideshowOpen}
+        onClose={() => setIsInkaSlideshowOpen(false)}
       />
 
       {/* Hero Section */}
@@ -255,6 +263,7 @@ export default function WorksPage() {
                   index={idx}
                   onOpenSlideshow={(id) => {
                     if (id === "ss-wholesale") setIsSSSlideshowOpen(true);
+                    if (id === "inka") setIsInkaSlideshowOpen(true);
                   }}
                 />
               ))}
@@ -278,6 +287,19 @@ export default function WorksPage() {
                     <span className="text-xs text-[#A3A3A3] font-notch uppercase">
                       {project.category}
                     </span>
+                    {project.playStoreUrl && (
+                      <Link
+                        href={project.playStoreUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg bg-[#F7F7F7] border border-[#E0E0E0] text-[#171717] hover:bg-[#171717] hover:text-white transition-colors"
+                        title="Available in Play Store"
+                      >
+                        <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z" />
+                        </svg>
+                      </Link>
+                    )}
                     {project.githubUrl && (
                       <Link
                         href={project.githubUrl}
@@ -294,7 +316,10 @@ export default function WorksPage() {
                     {project.isSlideshowModal ? (
                       <button
                         type="button"
-                        onClick={() => setIsSSSlideshowOpen(true)}
+                        onClick={() => {
+                          if (project.id === "ss-wholesale") setIsSSSlideshowOpen(true);
+                          if (project.id === "inka") setIsInkaSlideshowOpen(true);
+                        }}
                         className="p-2 rounded-lg bg-[#F7F7F7] border border-[#E0E0E0] text-[#171717] hover:bg-[#171717] hover:text-white transition-colors cursor-pointer"
                         title="Explore Slideshow"
                       >

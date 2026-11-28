@@ -68,6 +68,7 @@ interface ProductConcept {
   description: string;
   image: string;
   githubUrl: string;
+  playStoreUrl?: string;
 }
 
 const myProducts: ProductConcept[] = [
@@ -94,6 +95,7 @@ const myProducts: ProductConcept[] = [
       "An academic collaboration and campus intelligence platform integrating smart schedules, real-time analytics, student hubs, and seamless cloud synchronization.",
     image: "/products/unisphere.png",
     githubUrl: "https://github.com/Saravanaofficialpmv",
+    playStoreUrl: "https://play.google.com/store/apps/details?id=unisphere.com&hl=en_IN",
   },
 ];
 
@@ -338,8 +340,8 @@ export default function AboutPage() {
                 </p>
               </div>
 
-              {/* Action Button: View in GitHub */}
-              <div className="pt-2">
+              {/* Action Buttons */}
+              <div className="pt-2 flex flex-wrap items-center gap-2.5">
                 <a
                   href={product.githubUrl}
                   target="_blank"
@@ -349,6 +351,17 @@ export default function AboutPage() {
                   <span>View in GitHub</span>
                   <ArrowUpRight className="w-3.5 h-3.5 text-[#5C5C5C] group-hover:text-white transition-colors" />
                 </a>
+                {product.playStoreUrl && (
+                  <a
+                    href={product.playStoreUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F7F7F7] border border-[#E0E0E0] text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-white hover:border-[#171717] transition-all cursor-pointer group w-fit"
+                  >
+                    <span>Available in Play Store</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#5C5C5C] group-hover:text-white transition-colors" />
+                  </a>
+                )}
               </div>
             </motion.div>
           ))}

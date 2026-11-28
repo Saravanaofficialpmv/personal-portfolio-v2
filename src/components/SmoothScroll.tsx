@@ -32,6 +32,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
     // Make lenis globally accessible for components like ScrollStack and modals
     (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
+    window.dispatchEvent(new CustomEvent("lenis-ready", { detail: lenis }));
 
     // Observe document.body to guarantee Lenis recalibrates its scroll limit whenever images load or DOM expands
     let resizeObserver: ResizeObserver | null = null;
