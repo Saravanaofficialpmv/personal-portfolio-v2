@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { db, doc, getDoc, runTransaction } from "@/lib/firebase";
+
+export const dynamic = "force-dynamic";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "visitor-count.json");
-const COUNTER_API_URL = "https://api.counterapi.dev/v1/saravana_portfolio_v2/visitors/";
-const COUNTER_API_UP_URL = "https://api.counterapi.dev/v1/saravana_portfolio_v2/visitors/up";
+const STATS_COLLECTION = "stats";
+const VISITORS_DOC_ID = "visitors";
+const INITIAL_FALLBACK_COUNT = 39;
 
 function getLocalCount(): number {
   try {
@@ -19,7 +23,7 @@ function getLocalCount(): number {
   } catch {
     // Ignore read errors on serverless environments
   }
-  return 0;
+  return INITIAL_FALLBACK_COUNT;
 }
 
 function saveLocalCount(count: number): void {
@@ -37,38 +41,79 @@ function saveLocalCount(count: number): void {
   }
 }
 
-async function fetchFromCounterApi(url: string): Promise<number | null> {
+async function getFirestoreCount(): Promise<number | null> {
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-    const res = await fetch(url, {
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    clearTimeout(timeoutId);
-
-    if (res.ok) {
-      const data = await res.json();
-      if (typeof data?.count === "number") {
+    const docRef = doc(db, STATS_COLLECTION, VISITORS_DOC_ID);
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      if (typeof data?.count === "number" && !isNaN(data.count)) {
         return data.count;
       }
     }
+    // Seed Firestore with local count if document does not exist yet
+    const seedCount = getLocalCount();
+    await runTransaction(db, async (transaction) => {
+      const current = await transaction.get(docRef);
+      if (!current.exists()) {
+        transaction.set(docRef, {
+          count: seedCount,
+          lastUpdated: new Date().toISOString(),
+        });
+      }
+    });
+    return seedCount;
   } catch (error) {
-    console.error("Counter API error:", error);
+    console.error("Firestore read error:", error);
+    return null;
   }
-  return null;
+}
+
+async function incrementFirestoreCount(): Promise<number | null> {
+  try {
+    const docRef = doc(db, STATS_COLLECTION, VISITORS_DOC_ID);
+    const seedCount = getLocalCount();
+
+    const newCount = await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(docRef);
+      const currentCount =
+        snap.exists() && typeof snap.data()?.count === "number"
+          ? snap.data().count
+          : seedCount;
+      const nextCount = currentCount + 1;
+      transaction.set(
+        docRef,
+        {
+          count: nextCount,
+          lastUpdated: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      return nextCount;
+    });
+
+    return newCount;
+  } catch (error) {
+    console.error("Firestore increment error:", error);
+    return null;
+  }
 }
 
 export async function GET() {
-  const remoteCount = await fetchFromCounterApi(COUNTER_API_URL);
+  const remoteCount = await getFirestoreCount();
   if (remoteCount !== null) {
     saveLocalCount(remoteCount);
-    return NextResponse.json({ count: remoteCount });
+    return NextResponse.json(
+      { count: remoteCount },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 
   const localCount = getLocalCount();
-  return NextResponse.json({ count: localCount });
+  return NextResponse.json(
+    { count: localCount },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }
 
 export async function POST(request: Request) {
@@ -77,7 +122,7 @@ export async function POST(request: Request) {
     const isNewVisitor = body.isNewVisitor === true;
 
     if (isNewVisitor) {
-      const remoteCount = await fetchFromCounterApi(COUNTER_API_UP_URL);
+      const remoteCount = await incrementFirestoreCount();
       if (remoteCount !== null) {
         saveLocalCount(remoteCount);
         return NextResponse.json({ count: remoteCount });
@@ -87,7 +132,7 @@ export async function POST(request: Request) {
       saveLocalCount(newLocalCount);
       return NextResponse.json({ count: newLocalCount });
     } else {
-      const remoteCount = await fetchFromCounterApi(COUNTER_API_URL);
+      const remoteCount = await getFirestoreCount();
       if (remoteCount !== null) {
         saveLocalCount(remoteCount);
         return NextResponse.json({ count: remoteCount });
@@ -102,4 +147,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ count: localCount }, { status: 500 });
   }
 }
-

@@ -15,10 +15,13 @@
 .scroll-stack-scroller.use-window-scroll {
   overflow: visible;
   height: auto;
+  -webkit-transform: none;
+  transform: none;
+  will-change: auto;
 }
 
 .scroll-stack-inner {
-  padding: 1rem 0 16rem;
+  padding: 1rem 0 4rem;
   min-height: auto;
 }
 

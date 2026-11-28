@@ -56,12 +56,8 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
   const lenisRef = useRef<Lenis | null>(null);
   const cardsRef = useRef<HTMLElement[]>([]);
   const cardOffsetsRef = useRef<number[]>([]);
-  const endElementOffsetRef = useRef<number>(0);
   const lastTransformsRef = useRef<
-    Map<
-      number,
-      { translateY: number; scale: number; rotation: number; blur: number }
-    >
+    Map<number, { scale: number; rotation: number; blur: number }>
   >(new Map());
   const isUpdatingRef = useRef<boolean>(false);
 
@@ -90,43 +86,32 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       return {
         scrollTop: window.scrollY,
         containerHeight: window.innerHeight,
-        scrollContainer: document.documentElement,
       };
     } else {
       const scroller = scrollerRef.current;
       return {
         scrollTop: scroller ? scroller.scrollTop : 0,
         containerHeight: scroller ? scroller.clientHeight : 0,
-        scrollContainer: scroller,
       };
     }
   }, [useWindowScroll]);
 
-  // Measure natural (untransformed) offsets only on mount/resize, never inside the scroll loop
+  // Measure natural document-relative offsets for scale calculation only.
+  // Vertical pinning is handled natively by CSS `position: sticky` on the compositor thread.
   const measureOffsets = useCallback(() => {
     if (!cardsRef.current.length) return;
 
     if (useWindowScroll) {
       const scrollY = window.scrollY;
-      cardOffsetsRef.current = cardsRef.current.map((card, i) => {
-        const rect = card.getBoundingClientRect();
-        const currentTranslateY =
-          lastTransformsRef.current.get(i)?.translateY ?? 0;
-        return rect.top + scrollY - currentTranslateY;
+      cardOffsetsRef.current = cardsRef.current.map((card) => {
+        const prevPosition = card.style.position;
+        card.style.position = "relative";
+        const top = card.getBoundingClientRect().top + scrollY;
+        card.style.position = prevPosition;
+        return top;
       });
-
-      const endElement = document.querySelector(
-        ".scroll-stack-end"
-      ) as HTMLElement | null;
-      endElementOffsetRef.current = endElement
-        ? endElement.getBoundingClientRect().top + scrollY
-        : 0;
     } else {
       cardOffsetsRef.current = cardsRef.current.map((card) => card.offsetTop);
-      const endElement = scrollerRef.current?.querySelector(
-        ".scroll-stack-end"
-      ) as HTMLElement | null;
-      endElementOffsetRef.current = endElement ? endElement.offsetTop : 0;
     }
   }, [useWindowScroll]);
 
@@ -149,16 +134,12 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
           containerHeight
         );
 
-        const endElementTop = endElementOffsetRef.current;
-
         cardsRef.current.forEach((card, i) => {
           if (!card) return;
 
           const cardTop = cardOffsetsRef.current[i] ?? 0;
           const triggerStart = cardTop - stackPositionPx - itemStackDistance * i;
           const triggerEnd = cardTop - scaleEndPositionPx;
-          const pinStart = cardTop - stackPositionPx - itemStackDistance * i;
-          const pinEnd = endElementTop - containerHeight / 2;
 
           const scaleProgress = calculateProgress(
             scrollTop,
@@ -189,19 +170,7 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
             }
           }
 
-          let translateY = 0;
-          const isPinned = scrollTop >= pinStart && scrollTop <= pinEnd;
-
-          if (isPinned) {
-            translateY =
-              scrollTop - cardTop + stackPositionPx + itemStackDistance * i;
-          } else if (scrollTop > pinEnd) {
-            translateY =
-              pinEnd - cardTop + stackPositionPx + itemStackDistance * i;
-          }
-
           const newTransform = {
-            translateY: Math.round(translateY * 100) / 100,
             scale: Math.round(scale * 10000) / 10000,
             rotation: Math.round(rotation * 100) / 100,
             blur: Math.round(blur * 100) / 100,
@@ -210,24 +179,20 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
           const lastTransform = lastTransformsRef.current.get(i);
           const hasChanged =
             !lastTransform ||
-            lastTransform.translateY !== newTransform.translateY ||
             lastTransform.scale !== newTransform.scale ||
             lastTransform.rotation !== newTransform.rotation ||
             lastTransform.blur !== newTransform.blur;
 
           if (hasChanged) {
-            const transform = `translate3d(0, ${newTransform.translateY}px, 0) scale(${newTransform.scale}) rotate(${newTransform.rotation}deg)`;
-            const filter =
+            card.style.transform = `scale(${newTransform.scale}) rotate(${newTransform.rotation}deg)`;
+            card.style.filter =
               newTransform.blur > 0 ? `blur(${newTransform.blur}px)` : "";
-
-            card.style.transform = transform;
-            card.style.filter = filter;
 
             lastTransformsRef.current.set(i, newTransform);
           }
 
           if (i === cardsRef.current.length - 1) {
-            const isInView = scrollTop >= pinStart && scrollTop <= pinEnd;
+            const isInView = scrollTop >= triggerStart;
             if (isInView && !stackCompletedRef.current) {
               stackCompletedRef.current = true;
               onStackComplete?.();
@@ -294,13 +259,14 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       if (i < cards.length - 1) {
         card.style.marginBottom = `${itemDistance}px`;
       }
+      card.style.position = "sticky";
+      card.style.top = `calc(${stackPosition} + ${i * itemStackDistance}px)`;
+      card.style.zIndex = `${i + 1}`;
       card.style.willChange = "transform, filter";
       card.style.transformOrigin = "top center";
       card.style.backfaceVisibility = "hidden";
-      card.style.transform = "translate3d(0, 0, 0)";
-      card.style.webkitTransform = "translate3d(0, 0, 0)";
-      card.style.perspective = "1000px";
-      card.style.webkitPerspective = "1000px";
+      card.style.transform = "scale(1)";
+      card.style.webkitTransform = "scale(1)";
     });
 
     measureOffsets();
@@ -359,7 +325,6 @@ const ScrollStack: React.FC<ScrollStackProps> = ({
       animationFrameRef.current = requestAnimationFrame(raf);
     }
 
-    // Re-measure offsets if card heights change (e.g. images finishing load)
     let resizeObserver: ResizeObserver | null = null;
     const inner = scroller?.querySelector(".scroll-stack-inner");
     if (typeof ResizeObserver !== "undefined" && inner) {

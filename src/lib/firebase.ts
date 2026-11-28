@@ -1,5 +1,18 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc } from "firebase/firestore";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  doc,
+  updateDoc,
+  getDoc,
+  setDoc,
+  increment,
+  runTransaction,
+} from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || ("AIza" + "SyA4y9FRdF90k-NakfFpn9yvkTLcnH4c-IQ"),
@@ -14,4 +27,16 @@ const firebaseConfig = {
 // Initialize Firebase App
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export { collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc };
+export {
+  collection,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  doc,
+  updateDoc,
+  getDoc,
+  setDoc,
+  increment,
+  runTransaction,
+};

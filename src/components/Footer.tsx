@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Heart, Hourglass } from "lucide-react";
 import BookACallModal from "@/components/BookACallModal";
+import { db, doc, onSnapshot } from "@/lib/firebase";
 
 interface FooterProps {
   ctaVerb?: string;
@@ -19,11 +20,11 @@ export default function Footer({ ctaVerb = "dream" }: FooterProps) {
 
   useEffect(() => {
     const VISITOR_KEY = "portfolio_visitor_tracked";
-    const hasVisited = localStorage.getItem(VISITOR_KEY);
+    const hasVisited = sessionStorage.getItem(VISITOR_KEY);
     const isNewVisitor = !hasVisited;
 
     if (isNewVisitor) {
-      localStorage.setItem(VISITOR_KEY, "true");
+      sessionStorage.setItem(VISITOR_KEY, "true");
     }
 
     const syncVisitorCount = async () => {
@@ -44,19 +45,23 @@ export default function Footer({ ctaVerb = "dream" }: FooterProps) {
 
     syncVisitorCount();
 
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch("/api/visitor-count");
-        const data = await res.json();
-        if (typeof data.count === "number") {
-          setVisitorCount(data.count);
+    // Real-time live listener via Firestore
+    const unsubscribe = onSnapshot(
+      doc(db, "stats", "visitors"),
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (typeof data?.count === "number") {
+            setVisitorCount(data.count);
+          }
         }
-      } catch {
-        // ignore fetch error
+      },
+      (err) => {
+        console.error("Realtime visitor listener error:", err);
       }
-    }, 5000);
+    );
 
-    return () => clearInterval(interval);
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -193,24 +198,41 @@ export default function Footer({ ctaVerb = "dream" }: FooterProps) {
 
         {/* Bottom Red Decorative Section */}
         <div className="w-full flex flex-col items-center gap-12 py-12 md:py-16 text-white">
-          {/* Geometric Shapes Row */}
-          <div className="flex items-center justify-center gap-8 md:gap-12 opacity-25">
-            {["circle", "hexagon", "diamond", "square", "circle", "hexagon", "diamond"].map(
-              (shape, i) => (
-                <svg key={i} className="w-8 h-8 md:w-12 md:h-12 fill-current" viewBox="0 0 24 24">
-                  {shape === "circle" && <circle cx="12" cy="12" r="10" />}
-                  {shape === "hexagon" && (
-                    <polygon points="12,2 22,7 22,17 12,22 2,17 2,7" />
-                  )}
-                  {shape === "diamond" && (
-                    <polygon points="12,2 22,12 12,22 2,12" />
-                  )}
-                  {shape === "square" && (
-                    <rect x="3" y="3" width="18" height="18" rx="4" />
-                  )}
-                </svg>
-              )
-            )}
+          {/* Full-Width Edge-to-Edge Geometric Shapes Row */}
+          <div className="w-full overflow-hidden flex items-center justify-center">
+            <div className="flex items-center justify-center gap-9 md:gap-11 shrink-0 opacity-[0.22]">
+              {Array.from({ length: 33 }, (_, i) => {
+                const cycle = ["hourglass", "clover", "semicircles", "hexagon"] as const;
+                const shape = cycle[(i + 2) % 4];
+                return (
+                  <svg
+                    key={i}
+                    className="w-9 h-9 md:w-11 md:h-11 shrink-0 fill-current"
+                    viewBox="0 0 100 100"
+                    aria-hidden="true"
+                  >
+                    {shape === "hourglass" && (
+                      <>
+                        <path d="M 0 0 L 100 0 A 50 50 0 0 1 0 0 Z" />
+                        <path d="M 0 100 A 50 50 0 0 1 100 100 Z" />
+                      </>
+                    )}
+                    {shape === "clover" && (
+                      <path d="M 0 0 H 34 C 41 0 46 5 50 14 C 54 5 59 0 66 0 H 100 V 34 C 95 40 90 45 86 50 C 90 55 95 60 100 66 V 100 H 66 C 59 100 54 95 50 86 C 46 95 41 100 34 100 H 0 V 66 C 5 60 10 55 14 50 C 10 45 5 40 0 34 Z" />
+                    )}
+                    {shape === "semicircles" && (
+                      <>
+                        <path d="M 0 50 A 50 50 0 0 1 100 50 Z" />
+                        <path d="M 0 100 A 50 50 0 0 1 100 100 Z" />
+                      </>
+                    )}
+                    {shape === "hexagon" && (
+                      <path d="M 42 2.5 C 47 0 53 0 58 2.5 L 95 21 C 98.5 22.8 100 25.5 100 30 L 100 70 C 100 74.5 98.5 77.2 95 79 L 58 97.5 C 53 100 47 100 42 97.5 L 5 79 C 1.5 77.2 0 74.5 0 70 L 0 30 C 0 25.5 1.5 22.8 5 21 Z" />
+                    )}
+                  </svg>
+                );
+              })}
+            </div>
           </div>
 
           {/* Copyright Bar */}
